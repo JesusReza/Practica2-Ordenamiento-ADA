@@ -1,148 +1,203 @@
-import random
-import time
-import tracemalloc
-import sys
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <string.h>
 
-sys.setrecursionlimit(200000)
+// 1. Bubble Sort - O(n^2)
+void bubbleSort(double arr[], long n) {
+    for (long i = 0; i < n - 1; i++) {
+        int swapped = 0;
+        for (long j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                double temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+                swapped = 1;
+            }
+        }
+        if (!swapped) break;
+    }
+}
 
-# 1. Bubble Sort - O(n^2)
-def bubble_sort(arr):
-    n = len(arr)
-    for i in range(n - 1):
-        swapped = False
-        for j in range(n - i - 1):
-            if arr[j] > arr[j + 1]:
-                arr[j], arr[j + 1] = arr[j + 1], arr[j]
-                swapped = True
-        if not swapped:
-            break
+// 2. Merge Sort - O(n log n)
+void merge(double arr[], double temp[], long left, long mid, long right) {
+    long i = left, j = mid + 1, k = left;
+    while (i <= mid && j <= right) {
+        if (arr[i] <= arr[j]) temp[k++] = arr[i++];
+        else temp[k++] = arr[j++];
+    }
+    while (i <= mid) temp[k++] = arr[i++];
+    while (j <= right) temp[k++] = arr[j++];
+    for (i = left; i <= right; i++) arr[i] = temp[i];
+}
 
-# 2. Merge Sort - O(n log n)
-def merge_sort(arr):
-    if len(arr) > 1:
-        mid = len(arr) // 2
-        L = arr[:mid]
-        R = arr[mid:]
-        merge_sort(L)
-        merge_sort(R)
-        i = j = k = 0
-        while i < len(L) and j < len(R):
-            if L[i] <= R[j]:
-                arr[k] = L[i]
-                i += 1
-            else:
-                arr[k] = R[j]
-                j += 1
-            k += 1
-        while i < len(L):
-            arr[k] = L[i]
-            i += 1
-            k += 1
-        while j < len(R):
-            arr[k] = R[j]
-            j += 1
-            k += 1
+void mergeSortRec(double arr[], double temp[], long left, long right) {
+    if (left < right) {
+        long mid = left + (right - left) / 2;
+        mergeSortRec(arr, temp, left, mid);
+        mergeSortRec(arr, temp, mid + 1, right);
+        merge(arr, temp, left, mid, right);
+    }
+}
 
-# 3. Tree Sort - O(n log n) promedio
-class Node:
-    __slots__ = ['key', 'left', 'right']
-    def __init__(self, key):
-        self.key = key
-        self.left = None
-        self.right = None
+void mergeSort(double arr[], long n) {
+    double *temp = (double *)malloc(n * sizeof(double));
+    if (!temp) return;
+    mergeSortRec(arr, temp, 0, n - 1);
+    free(temp);
+}
 
-def tree_sort(arr):
-    if not arr:
-        return
-    root = Node(arr[0])
-    for key in arr[1:]:
-        curr = root
-        while True:
-            if key < curr.key:
-                if curr.left is None:
-                    curr.left = Node(key)
-                    break
-                curr = curr.left
-            else:
-                if curr.right is None:
-                    curr.right = Node(key)
-                    break
-                curr = curr.right
-    stack = []
-    curr = root
-    idx = 0
-    while stack or curr:
-        while curr:
-            stack.append(curr)
-            curr = curr.left
-        curr = stack.pop()
-        arr[idx] = curr.key
-        idx += 1
-        curr = curr.right
+// 3. Tree Sort - O(n log n) promedio, O(n^2) peor caso
+typedef struct Node {
+    double key;
+    struct Node *left, *right;
+} Node;
 
-# 4. Heap Sort - O(n log n)
-def heapify(arr, n, i):
-    largest = i
-    l = 2 * i + 1
-    r = 2 * i + 2
-    if l < n and arr[l] > arr[largest]:
-        largest = l
-    if r < n and arr[r] > arr[largest]:
-        largest = r
-    if largest != i:
-        arr[i], arr[largest] = arr[largest], arr[i]
-        heapify(arr, n, largest)
+Node* newNode(double item) {
+    Node* temp = (Node*)malloc(sizeof(Node));
+    temp->key = item;
+    temp->left = temp->right = NULL;
+    return temp;
+}
 
-def heap_sort(arr):
-    n = len(arr)
-    for i in range(n // 2 - 1, -1, -1):
-        heapify(arr, n, i)
-    for i in range(n - 1, 0, -1):
-        arr[i], arr[0] = arr[0], arr[i]
-        heapify(arr, i, 0)
+Node* insert(Node* node, double key) {
+    if (node == NULL) return newNode(key);
+    if (key < node->key) node->left = insert(node->left, key);
+    else node->right = insert(node->right, key);
+    return node;
+}
 
-# 5. Counting Sort (escalado x100 para reales de 2 decimales) - O(n + k)
-def counting_sort(arr):
-    max_val = 100000
-    count = [0] * (max_val + 1)
-    output = [0.0] * len(arr)
-    for num in arr:
-        count[int(round(num * 100))] += 1
-    for i in range(1, max_val + 1):
-        count[i] += count[i - 1]
-    for num in reversed(arr):
-        idx = int(round(num * 100))
-        output[count[idx] - 1] = num
-        count[idx] -= 1
-    arr[:] = output
+void storeSorted(Node* root, double arr[], long *i) {
+    if (root != NULL) {
+        storeSorted(root->left, arr, i);
+        arr[(*i)++] = root->key;
+        storeSorted(root->right, arr, i);
+        free(root);
+    }
+}
 
-def evaluar(nombre, func, base):
-    copia = base.copy()
-    tracemalloc.start()
-    t0 = time.perf_counter()
-    func(copia)
-    t1 = time.perf_counter()
-    _, pico_mem = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    print(f"{nombre:15} | Tiempo: {t1 - t0:8.4f} s | Memoria extra: {pico_mem / (1024*1024):6.2f} MB")
+void treeSort(double arr[], long n) {
+    Node* root = NULL;
+    for (long i = 0; i < n; i++) {
+        root = insert(root, arr[i]);
+    }
+    long idx = 0;
+    storeSorted(root, arr, &idx);
+}
 
-if __name__ == "__main__":
-    random.seed(42)
-    tamanos = [100000, 1000000, 10000000, 100000000, 1000000000]
-    for n in tamanos:
-        print(f"\n=== PRUEBA EN PYTHON PARA N = {n} ===")
-        if n >= 100000000:
-            print("Memoria insuficiente (Out of Memory en listas de Python) para este tamaño.")
-            continue
-        base = [round(random.uniform(0, 999.99), 2) for _ in range(n)]
-        if n <= 100000:
-            evaluar("Bubble Sort", bubble_sort, base)
-        else:
-            print("Bubble Sort     | Omitido (Tiempo inviable)")
-        evaluar("Merge Sort", merge_sort, base)
-        if n <= 1000000:
-            evaluar("Tree Sort", tree_sort, base)
-        else:
-            print("Tree Sort       | Omitido (Consumo excesivo de RAM)")
-        evaluar("Heap Sort", heap_sort, base)
-        evaluar("Counting Sort", counting_sort, base)
+// 4. Heap Sort - O(n log n)
+void heapify(double arr[], long n, long i) {
+    long largest = i;
+    long left = 2 * i + 1;
+    long right = 2 * i + 2;
+    if (left < n && arr[left] > arr[largest]) largest = left;
+    if (right < n && arr[right] > arr[largest]) largest = right;
+    if (largest != i) {
+        double swap = arr[i];
+        arr[i] = arr[largest];
+        arr[largest] = swap;
+        heapify(arr, n, largest);
+    }
+}
+
+void heapSort(double arr[], long n) {
+    for (long i = n / 2 - 1; i >= 0; i--) heapify(arr, n, i);
+    for (long i = n - 1; i > 0; i--) {
+        double temp = arr[0];
+        arr[0] = arr[i];
+        arr[i] = temp;
+        heapify(arr, i, 0);
+    }
+}
+
+// 5. Counting Sort adaptado a reales (rango 0.00 a 999.99 -> escala x100) - O(n + k)
+void countingSort(double arr[], long n) {
+    int max_val = 100000;
+    long *count = (long *)calloc(max_val + 1, sizeof(long));
+    double *output = (double *)malloc(n * sizeof(double));
+    if (!count || !output) return;
+
+    for (long i = 0; i < n; i++) {
+        int idx = (int)(arr[i] * 100.0 + 0.5);
+        count[idx]++;
+    }
+    for (int i = 1; i <= max_val; i++) {
+        count[i] += count[i - 1];
+    }
+    for (long i = n - 1; i >= 0; i--) {
+        int idx = (int)(arr[i] * 100.0 + 0.5);
+        output[count[idx] - 1] = arr[i];
+        count[idx]--;
+    }
+    memcpy(arr, output, n * sizeof(double));
+    free(count);
+    free(output);
+}
+
+void generarArreglo(double arr[], long n) {
+    for (long i = 0; i < n; i++) {
+        arr[i] = (rand() % 100000) / 100.0;
+    }
+}
+
+int main() {
+    srand(42);
+    long tamanos[] = {100000, 1000000, 10000000, 100000000, 1000000000};
+    int num_tamanos = 5;
+
+    for (int t = 0; t < num_tamanos; t++) {
+        long n = tamanos[t];
+        printf("\n=== PRUEBA EN C PARA N = %ld ===\n", n);
+        double *base = (double *)malloc(n * sizeof(double));
+        double *copia = (double *)malloc(n * sizeof(double));
+        if (!base || !copia) {
+            printf("Memoria insuficiente (Out of Memory) para N = %ld\n", n);
+            free(base); free(copia);
+            continue;
+        }
+        generarArreglo(base, n);
+        clock_t inicio, fin;
+
+        if (n <= 100000) {
+            memcpy(copia, base, n * sizeof(double));
+            inicio = clock();
+            bubbleSort(copia, n);
+            fin = clock();
+            printf("Bubble Sort:   %.4f s\n", (double)(fin - inicio) / CLOCKS_PER_SEC);
+        } else {
+            printf("Bubble Sort:   Omitido (Tiempo inviable > 1 hora)\n");
+        }
+
+        memcpy(copia, base, n * sizeof(double));
+        inicio = clock();
+        mergeSort(copia, n);
+        fin = clock();
+        printf("Merge Sort:    %.4f s\n", (double)(fin - inicio) / CLOCKS_PER_SEC);
+
+        if (n <= 10000000) {
+            memcpy(copia, base, n * sizeof(double));
+            inicio = clock();
+            treeSort(copia, n);
+            fin = clock();
+            printf("Tree Sort:     %.4f s\n", (double)(fin - inicio) / CLOCKS_PER_SEC);
+        } else {
+            printf("Tree Sort:     Omitido (Desbordamiento de memoria en nodos)\n");
+        }
+
+        memcpy(copia, base, n * sizeof(double));
+        inicio = clock();
+        heapSort(copia, n);
+        fin = clock();
+        printf("Heap Sort:     %.4f s\n", (double)(fin - inicio) / CLOCKS_PER_SEC);
+
+        memcpy(copia, base, n * sizeof(double));
+        inicio = clock();
+        countingSort(copia, n);
+        fin = clock();
+        printf("Counting Sort: %.4f s\n", (double)(fin - inicio) / CLOCKS_PER_SEC);
+
+        free(base);
+        free(copia);
+    }
+    return 0;
+}
