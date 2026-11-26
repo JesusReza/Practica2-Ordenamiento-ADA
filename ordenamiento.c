@@ -18,7 +18,6 @@ void bubbleSort(double arr[], long n) {
         if (!swapped) break;
     }
 }
-
 // 2. Merge Sort - O(n log n)
 void merge(double arr[], double temp[], long left, long mid, long right) {
     long i = left, j = mid + 1, k = left;
